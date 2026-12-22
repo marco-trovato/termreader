@@ -33,33 +33,17 @@ Mobi Book:
 Markdown document:
 ![Markdown](markdown.jpg)
 
+## Speed and memory
 
-## Build (cgo matters)
+Books are decoded on demand, so large files don't have to fit in memory:
 
-Requirements: Linux, Go 1.26.10 (newer `go` commands fetch it automatically),
-gcc, and the zlib and libxml2 development packages.
+- **EPUB**: only the ZIP directory is read at start; chapters are streamed.
+- **MOBI / KF8 / PalmDOC**: text is decompressed one record at a time.
+- **HUFF/CDIC**: libmobi decodes the book once into a temporary file (needing
+  disk space about the size of the text), which is removed on exit.
+- The reader keeps a window of about 6000 lines.
 
-```sh
-sudo apt install gcc zlib1g-dev libxml2-dev   # Debian / Ubuntu
-CGO_ENABLED=1 CGO_CFLAGS="-O3" go build -trimpath -buildvcs=false -ldflags "-s -w" -o termreader .
-```
-
-This is the **release** build: `-ldflags "-s -w"` strips the symbol table and
-debug data, `-trimpath` removes local paths from the binary, and `-O3` optimises
-the C code.
-
-**cgo must be enabled to read HUFF/CDIC-compressed MOBI/AZW3 files.** It needs
-gcc, `zlib1g-dev` and `libxml2-dev`. A build with `CGO_ENABLED=0` still works
-and reads every other format, including other MOBI files, but rejects HUFF/CDIC
-books with an error. See [Building](#building) for details.
-
-All Go dependencies are in `vendor/` and libmobi is in `third_party/`, so keep
-the whole directory together. `CGO_ENABLED=0 go build .` needs neither gcc nor
-those packages, but cannot open HUFF/CDIC books.
-the whole directory together. `CGO_ENABLED=0 go build .` needs neither gcc nor
-those packages, but cannot open HUFF/CDIC books.
-
-Run the tests with `go test ./...`.
+Markdown and text files are loaded and laid out whole.
 
 ## Quick start
 
@@ -124,6 +108,10 @@ one.
 | `-remote` | Allow fetching `http(s)` images in Markdown |
 
 `-width` must be more than 20 for books and for the full-screen reader.
+
+---
+
+# Features
 
 ## Markdown features
 
@@ -200,17 +188,34 @@ from `~/.config/ebookterm/positions.json` are read. Without `-resume` no config
 file is written. Positions are line numbers, so they are approximate if the
 terminal width has changed. Input from stdin is not saved.
 
-## Speed and memory
+---
 
-Books are decoded on demand, so large files don't have to fit in memory:
+## Build (cgo matters)
 
-- **EPUB**: only the ZIP directory is read at start; chapters are streamed.
-- **MOBI / KF8 / PalmDOC**: text is decompressed one record at a time.
-- **HUFF/CDIC**: libmobi decodes the book once into a temporary file (needing
-  disk space about the size of the text), which is removed on exit.
-- The reader keeps a window of about 6000 lines.
+Requirements: Linux, Go 1.26.10 (newer `go` commands fetch it automatically),
+gcc, and the zlib and libxml2 development packages.
 
-Markdown and text files are loaded and laid out whole.
+```sh
+sudo apt install gcc zlib1g-dev libxml2-dev   # Debian / Ubuntu
+CGO_ENABLED=1 CGO_CFLAGS="-O3" go build -trimpath -buildvcs=false -ldflags "-s -w" -o termreader .
+```
+
+This is the **release** build: `-ldflags "-s -w"` strips the symbol table and
+debug data, `-trimpath` removes local paths from the binary, and `-O3` optimises
+the C code.
+
+**cgo must be enabled to read HUFF/CDIC-compressed MOBI/AZW3 files.** It needs
+gcc, `zlib1g-dev` and `libxml2-dev`. A build with `CGO_ENABLED=0` still works
+and reads every other format, including other MOBI files, but rejects HUFF/CDIC
+books with an error. See [Building](#building) for details.
+
+All Go dependencies are in `vendor/` and libmobi is in `third_party/`, so keep
+the whole directory together. `CGO_ENABLED=0 go build .` needs neither gcc nor
+those packages, but cannot open HUFF/CDIC books.
+the whole directory together. `CGO_ENABLED=0 go build .` needs neither gcc nor
+those packages, but cannot open HUFF/CDIC books.
+
+Run the tests with `go test ./...`.
 
 ## Licences
 
